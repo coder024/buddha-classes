@@ -1,0 +1,62 @@
+# ─────────────────────────────────────────────────────────────
+#  Render Blueprint: Buddha Classes (Next.js static export)
+#  Render → New → Blueprint → select this repo → Apply
+# ─────────────────────────────────────────────────────────────
+services:
+  - type: web
+    name: buddha-classes
+    runtime: static
+    # Next.js `output: "export"` writes plain HTML/CSS/JS into ./out
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./out
+    pullRequestPreviewsEnabled: false
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+
+    # ── Custom domains ─────────────────────────────────────────
+    # After deploy, add these DNS records at your domain registrar:
+    #   buddhaclasses.com      A      216.24.57.1     (Render's apex IP; confirm in dashboard)
+    #   www.buddhaclasses.com  CNAME  buddha-classes.onrender.com
+    # Render issues free TLS certificates automatically once DNS resolves.
+    # The www ↔ apex redirect is handled by Render automatically.
+    domains:
+      - buddhaclasses.com
+      - www.buddhaclasses.com
+
+    # ── Security & caching headers ─────────────────────────────
+    headers:
+      # Security (all pages)
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=(), interest-cohort=()
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=63072000; includeSubDomains; preload
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; frame-src https://maps.google.com https://www.google.com; connect-src 'self' https://formspree.io https://getform.io; form-action 'self' https://wa.me; base-uri 'self'; frame-ancestors 'self'"
+
+      # Caching: hashed build assets cached forever (HTML uses Render's default revalidation)
+      - path: /_next/static/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /images/*
+        name: Cache-Control
+        value: public, max-age=604800, stale-while-revalidate=86400
+      - path: /favicon.svg
+        name: Cache-Control
+        value: public, max-age=604800
+
+    # Routing: Next.js exports 404.html, which Render serves for unknown paths automatically.
